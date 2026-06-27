@@ -53,7 +53,7 @@ export function ChatPanel() {
           gap: "0.75rem",
         }}
       >
-        {messages.length === 0 && (
+        {messages.length <= 1 && (
           <p style={{ color: "#9aa0a6", fontSize: "0.875rem" }}>
             예: &quot;내일 저녁 7시 강남에서 친구 4명이랑 고기 먹고 싶어&quot;
           </p>
