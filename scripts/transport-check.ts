@@ -22,7 +22,7 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { getRouteEta, buildSentence } from "../src/lib/tmap/route-eta";
+import { getRoute, buildSentence } from "../src/lib/tmap/route-eta";
 import type { TimeMode } from "../src/lib/tmap/route-eta";
 import type { LatLng } from "../src/types/transport";
 
@@ -167,14 +167,27 @@ async function main() {
   console.log(`출발: ${origin.name} / ${origin.address} ${fmtCoord(origin.coord)}`);
   console.log(`도착: ${dest.name} / ${dest.address} ${fmtCoord(dest.coord)}`);
 
-  console.log("\n---- TMAP ETA 호출 중... ----");
-  const eta = await getRouteEta(origin.coord, dest.coord, when, timeMode);
+  console.log("\n---- TMAP ETA + 경로 호출 중... ----");
+  const { eta, geometry } = await getRoute(origin.coord, dest.coord, when, timeMode, {
+    includePath: true,
+  });
 
-  console.log("\n==== 결과 ====");
+  console.log("\n==== 결과 (소요시간) ====");
   console.log(`대중교통 : ${eta.transitMin ?? "-"}분 / 요금 ${won(eta.transitFare)}`);
   console.log(`자동차   : ${eta.carMin ?? "-"}분 / 통행료 ${won(eta.carFare)}`);
   console.log(`예상 택시: ${won(eta.taxiFare)}`);
-  console.log(`\n원본 RouteEta: ${JSON.stringify(eta)}`);
+
+  console.log("\n==== 결과 (지도 표시용 경로) ====");
+  console.log(`자동차 경로 좌표점: ${geometry?.carPath.length ?? 0}개`);
+  if (geometry?.transitPath.length) {
+    console.log("대중교통 구간:");
+    geometry.transitPath.forEach((seg, i) => {
+      console.log(`  ${i + 1}. ${seg.mode} — ${seg.points.length}개 좌표점`);
+    });
+  } else {
+    console.log("대중교통 구간: 없음");
+  }
+
   console.log(
     `\n챗봇 멘트: ${buildSentence(eta, when.toLocaleString("ko-KR"), timeMode)}`
   );

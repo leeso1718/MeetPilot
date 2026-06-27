@@ -21,6 +21,7 @@
 | `dest` | `LatLng` | ✅ | 목적지 `{ lon, lat }` |
 | `arriveBy` | ISO 문자열 | ❌ | **도착 희망 시각**. 있으면 도착 기준으로 계산 |
 | `departAt` | ISO 문자열 | ❌ | 출발 시각. `arriveBy`가 없을 때만 사용(없으면 현재) |
+| `includePath` | boolean | ❌ | `true`면 지도 표시용 경로 좌표(`carPath`, `transitPath`)도 함께 반환 |
 
 응답 body (`RouteEta`):
 
@@ -36,6 +37,21 @@
 
 - 에러: `origin`/`dest` 누락 시 `400`, 내부 실패 시 `500`.
 - 각 값은 호출 실패 시 `null`로 옵니다(한쪽 실패해도 나머지는 살아있음).
+
+`includePath: true`일 때 위 응답에 아래가 추가됩니다(지도에 경로선 그릴 때 사용):
+
+```jsonc
+{
+  // ...RouteEta...
+  "carPath": [ { "lat": 37.498, "lng": 127.027 }, ... ],   // 자동차 경로 (단일 라인)
+  "transitPath": [                                          // 대중교통 구간별 (mode로 색 구분)
+    { "mode": "WALK", "points": [ { "lat": .., "lng": .. }, ... ] },
+    { "mode": "BUS",  "points": [ ... ] }
+  ]
+}
+```
+
+> 좌표는 **이미 Kakao 순서(`{lat, lng}`)로 변환**해서 줍니다. 그대로 `new kakao.maps.LatLng(p.lat, p.lng)`에 넣으면 됩니다.
 
 예시:
 
@@ -61,10 +77,44 @@ const sentence = buildSentence(eta, "오후 7시", "arrival");
 ### 타입 (`src/types/transport.ts`)
 
 ```ts
-interface LatLng { lon: number; lat: number; }   // 경도/위도
+interface LatLng { lon: number; lat: number; }   // 입력 좌표(경도/위도)
 interface RouteEta {
   transitMin: number | null; transitFare: number | null;
   carMin: number | null; carFare: number | null; taxiFare: number | null;
+}
+interface PathPoint { lat: number; lng: number; }              // 지도 표시용(Kakao 순서)
+interface TransitSegment { mode: string; points: PathPoint[]; }
+interface RouteGeometry { carPath: PathPoint[]; transitPath: TransitSegment[]; }
+```
+
+### 지도에 경로 그리기 (Kakao/Map 담당용 스니펫)
+
+`includePath: true`로 받은 `carPath` / `transitPath`를 Kakao `Polyline`으로 그립니다.
+**transport 모듈은 좌표 데이터만 제공**하고, 실제 렌더링은 `KakaoMap.tsx`(Map 담당) 쪽 작업입니다.
+
+```js
+// 자동차 경로
+function drawCarPath(map, carPath) {
+  const path = carPath.map((p) => new kakao.maps.LatLng(p.lat, p.lng));
+  new kakao.maps.Polyline({
+    path, strokeWeight: 5, strokeColor: "#4f8cff", strokeOpacity: 0.9,
+  }).setMap(map);
+  const bounds = new kakao.maps.LatLngBounds();
+  path.forEach((ll) => bounds.extend(ll));
+  map.setBounds(bounds); // 경로 전체가 보이게
+}
+
+// 대중교통: 구간 mode별로 색/스타일 구분
+const TRANSIT_COLORS = { WALK: "#888", BUS: "#2db400", SUBWAY: "#3d5afe" };
+function drawTransitPath(map, transitPath) {
+  for (const seg of transitPath) {
+    const path = seg.points.map((p) => new kakao.maps.LatLng(p.lat, p.lng));
+    new kakao.maps.Polyline({
+      path, strokeWeight: 5,
+      strokeColor: TRANSIT_COLORS[seg.mode] ?? "#888",
+      strokeStyle: seg.mode === "WALK" ? "shortdash" : "solid",
+    }).setMap(map);
+  }
 }
 ```
 
@@ -97,7 +147,7 @@ TMAP_APP_KEY=...   # SK Open API. 대중교통 + 경로안내(자동차) 두 상
 
 | 파일 | 변경 | 영향 |
 |------|------|------|
-| `types/transport.ts` | `Coordinates`, `RouteInfo` **제거** → `LatLng`, `RouteEta` 추가 | `Coordinates`/`RouteInfo`를 import하던 코드 **전부 깨짐(BREAKING)** |
+| `types/transport.ts` | `Coordinates`, `RouteInfo` **제거** → `LatLng`, `RouteEta`, `PathPoint`, `TransitSegment`, `RouteGeometry` 추가 | `Coordinates`/`RouteInfo`를 import하던 코드 **전부 깨짐(BREAKING)**. 경로용 타입은 추가형(안전) |
 | `types/plan.ts` | `MeetingPlan`에 `transport?: RouteEta` **추가** | 추가형이라 안전(기존 영향 없음) |
 
 ### ⚠️ 다른 담당자 영역 파일
