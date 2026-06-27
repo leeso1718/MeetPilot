@@ -1,0 +1,2 @@
+// 향후 확장: 실시간 co-view (Liveblocks, Yjs 등)
+export {};
