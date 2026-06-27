@@ -1,0 +1,34 @@
+{
+  "name": "meetpilot",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "vitest run",
+    "reservation-login": "tsx scripts/reservation-login.ts",
+    "reservation-check": "tsx scripts/reservation-check.ts",
+    "reservation-watch": "tsx scripts/reservation-watch.ts",
+    "reservation-book": "tsx scripts/reservation-book.ts",
+    "reservation-inspect": "tsx scripts/reservation-inspect.ts",
+    "e2e": "playwright test",
+    "e2e:live": "playwright test --grep @live"
+  },
+  "dependencies": {
+    "next": "^16.2.9",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "playwright": "^1.49.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
