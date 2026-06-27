@@ -1,11 +1,16 @@
-import type { RouteInfo } from "@/types/transport";
+import type { RouteEta } from "@/types/transport";
 
 interface RouteInfoProps {
-  route?: RouteInfo | null;
+  eta?: RouteEta | null;
 }
 
-export function RouteInfoPanel({ route }: RouteInfoProps) {
-  if (!route) {
+function formatFare(fare: number | null): string {
+  if (fare == null) return "";
+  return ` · ${fare.toLocaleString("ko-KR")}원`;
+}
+
+export function RouteInfoPanel({ eta }: RouteInfoProps) {
+  if (!eta) {
     return (
       <p style={{ fontSize: "0.875rem", color: "#9aa0a6" }}>
         경로 정보가 없습니다
@@ -13,11 +18,32 @@ export function RouteInfoPanel({ route }: RouteInfoProps) {
     );
   }
 
+  const hasTransit = eta.transitMin != null;
+  const hasCar = eta.carMin != null;
+
+  if (!hasTransit && !hasCar) {
+    return (
+      <p style={{ fontSize: "0.875rem", color: "#9aa0a6" }}>
+        경로를 찾지 못했습니다
+      </p>
+    );
+  }
+
   return (
     <div style={{ fontSize: "0.875rem" }}>
-      <p>소요 시간: 약 {route.durationMinutes}분</p>
-      <p>거리: {(route.distanceMeters / 1000).toFixed(1)}km</p>
-      <p>교통수단: {route.mode}</p>
+      {hasTransit && (
+        <p>
+          대중교통: 약 {eta.transitMin}분{formatFare(eta.transitFare)}
+        </p>
+      )}
+      {hasCar && (
+        <p>
+          자동차: 약 {eta.carMin}분{formatFare(eta.carFare)}
+        </p>
+      )}
+      {eta.taxiFare != null && (
+        <p>예상 택시요금: {eta.taxiFare.toLocaleString("ko-KR")}원</p>
+      )}
     </div>
   );
 }

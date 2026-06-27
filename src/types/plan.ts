@@ -6,6 +6,8 @@ export interface ParticipantProfile {
   notes?: string;
 }
 
+import type { RouteEta } from "@/types/transport";
+
 export interface MeetingPlan {
   when: {
     date: string;
@@ -22,5 +24,6 @@ export interface MeetingPlan {
     profiles?: ParticipantProfile[];
     preferences?: string[];
   };
+  transport?: RouteEta;
   status: "collecting" | "searching" | "confirmed";
 }

@@ -3,12 +3,12 @@
 import { useCallback, useState } from "react";
 import type { MeetingPlan } from "@/types/plan";
 import type { Restaurant } from "@/types/restaurant";
-import type { RouteInfo } from "@/types/transport";
+import type { RouteEta } from "@/types/transport";
 
 export function usePlan() {
   const [plan, setPlan] = useState<Partial<MeetingPlan> | null>(null);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
-  const [route, setRoute] = useState<RouteInfo | null>(null);
+  const [route, setRoute] = useState<RouteEta | null>(null);
   const [uberLink, setUberLink] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 

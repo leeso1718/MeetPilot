@@ -1,8 +1,8 @@
-import type { Coordinates } from "@/types/transport";
+import type { LatLng } from "@/types/transport";
 
 interface BuildUberDeepLinkParams {
-  pickup: Coordinates & { nickname?: string };
-  dropoff: Coordinates & { nickname?: string };
+  pickup: LatLng & { nickname?: string };
+  dropoff: LatLng & { nickname?: string };
 }
 
 export function buildUberDeepLink({
@@ -15,7 +15,7 @@ export function buildUberDeepLink({
     action: "setPickup",
     pickup: "my_location",
     "dropoff[latitude]": String(dropoff.lat),
-    "dropoff[longitude]": String(dropoff.lng),
+    "dropoff[longitude]": String(dropoff.lon),
   });
 
   if (dropoff.nickname) {
@@ -27,10 +27,10 @@ export function buildUberDeepLink({
   }
 
   // pickup override if not using my_location
-  if (pickup.lat && pickup.lng) {
+  if (pickup.lat && pickup.lon) {
     params.set("pickup", "geo");
     params.set("pickup[latitude]", String(pickup.lat));
-    params.set("pickup[longitude]", String(pickup.lng));
+    params.set("pickup[longitude]", String(pickup.lon));
     if (pickup.nickname) {
       params.set("pickup[nickname]", pickup.nickname);
     }
